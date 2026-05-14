@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>공학용 계산기</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101417;
+      --panel: #182026;
+      --panel-2: #202b32;
+      --key: #26343d;
+      --key-hover: #30414c;
+      --operator: #246f7d;
+      --operator-hover: #2f8796;
+      --accent: #d58b28;
+      --accent-hover: #ed9d35;
+      --danger: #8b3941;
+      --danger-hover: #a54751;
+      --text: #edf4f5;
+      --muted: #98abb2;
+      --shadow: 0 28px 80px rgba(0, 0, 0, .34);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top left, rgba(36, 111, 125, .24), transparent 34rem),
+        linear-gradient(135deg, #101417 0%, #151c20 48%, #221a13 100%);
+      color: var(--text);
+      font-family: Arial, "Noto Sans KR", sans-serif;
+    }
+
+    .calculator {
+      width: min(100%, 520px);
+      background: rgba(24, 32, 38, .96);
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .display {
+      padding: 22px 22px 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
+      border-bottom: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .status {
+      min-height: 24px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .expression {
+      min-height: 34px;
+      margin-top: 10px;
+      color: #b7c8ce;
+      font-size: clamp(18px, 4vw, 24px);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    .result {
+      min-height: 58px;
+      margin-top: 8px;
+      font-size: clamp(34px, 9vw, 52px);
+      font-weight: 700;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    .modebar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 14px;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(255, 255, 255, .07);
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      padding: 14px;
+      background: var(--panel);
+    }
+
+    button {
+      min-width: 0;
+      min-height: 52px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--key);
+      color: var(--text);
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease, box-shadow .15s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: var(--key-hover);
+    }
+
+    button:active {
+      transform: translateY(1px) scale(.99);
+    }
+
+    .modebar button {
+      min-height: 38px;
+      color: var(--muted);
+      background: var(--panel-2);
+      font-size: 14px;
+    }
+
+    .modebar button.active {
+      color: #fff;
+      background: var(--operator);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+    }
+
+    .fn {
+      background: #2d3140;
+    }
+
+    .op {
+      background: var(--operator);
+    }
+
+    .op:hover {
+      background: var(--operator-hover);
+    }
+
+    .equals {
+      grid-column: span 2;
+      background: var(--accent);
+      color: #111;
+    }
+
+    .equals:hover {
+      background: var(--accent-hover);
+    }
+
+    .danger {
+      background: var(--danger);
+    }
+
+    .danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .wide {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 10px;
+        align-items: stretch;
+      }
+
+      .calculator {
+        width: 100%;
+        min-height: calc(100vh - 20px);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .keys {
+        flex: 1;
+        align-content: stretch;
+        gap: 7px;
+        padding: 10px;
+      }
+
+      button {
+        min-height: 46px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="공학용 계산기">
+    <section class="display" aria-live="polite">
+      <div class="status">
+        <span id="angleLabel">DEG</span>
+        <span id="memoryLabel">M: 0</span>
+      </div>
+      <div id="expression" class="expression">0</div>
+      <div id="result" class="result">0</div>
+    </section>
+
+    <section class="modebar" aria-label="모드">
+      <button id="degBtn" class="active" type="button">DEG</button>
+      <button id="radBtn" type="button">RAD</button>
+      <button data-action="copy" type="button">COPY</button>
+      <button data-action="backspace" type="button">⌫</button>
+    </section>
+
+    <section class="keys" aria-label="계산기 키">
+      <button class="danger" data-action="clear" type="button">AC</button>
+      <button data-action="clear-entry" type="button">CE</button>
+      <button data-action="memory-clear" type="button">MC</button>
+      <button data-action="memory-recall" type="button">MR</button>
+      <button data-action="memory-add" type="button">M+</button>
+      <button data-action="memory-subtract" type="button">M-</button>
+
+      <button class="fn" data-token="sin(" type="button">sin</button>
+      <button class="fn" data-token="cos(" type="button">cos</button>
+      <button class="fn" data-token="tan(" type="button">tan</button>
+      <button class="fn" data-token="asin(" type="button">sin⁻¹</button>
+      <button class="fn" data-token="acos(" type="button">cos⁻¹</button>
+      <button class="fn" data-token="atan(" type="button">tan⁻¹</button>
+
+      <button class="fn" data-token="log(" type="button">log</button>
+      <button class="fn" data-token="ln(" type="button">ln</button>
+      <button class="fn" data-token="sqrt(" type="button">√</button>
+      <button class="fn" data-token="abs(" type="button">abs</button>
+      <button class="fn" data-token="!" type="button">n!</button>
+      <button class="op" data-token="^" type="button">xʸ</button>
+
+      <button data-token="7" type="button">7</button>
+      <button data-token="8" type="button">8</button>
+      <button data-token="9" type="button">9</button>
+      <button class="op" data-token="/" type="button">÷</button>
+      <button class="fn" data-token="π" type="button">π</button>
+      <button class="fn" data-token="e" type="button">e</button>
+
+      <button data-token="4" type="button">4</button>
+      <button data-token="5" type="button">5</button>
+      <button data-token="6" type="button">6</button>
+      <button class="op" data-token="*" type="button">×</button>
+      <button class="fn" data-token="(" type="button">(</button>
+      <button class="fn" data-token=")" type="button">)</button>
+
+      <button data-token="1" type="button">1</button>
+      <button data-token="2" type="button">2</button>
+      <button data-token="3" type="button">3</button>
+      <button class="op" data-token="-" type="button">−</button>
+      <button class="fn" data-action="toggle-sign" type="button">±</button>
+      <button class="fn" data-token="%" type="button">%</button>
+
+      <button class="wide" data-token="0" type="button">0</button>
+      <button data-token="." type="button">.</button>
+      <button class="op" data-token="+" type="button">+</button>
+      <button class="equals" data-action="equals" type="button">=</button>
+    </section>
+  </main>
+
+  <script>
+    const expressionEl = document.querySelector("#expression");
+    const resultEl = document.querySelector("#result");
+    const angleLabel = document.querySelector("#angleLabel");
+    const memoryLabel = document.querySelector("#memoryLabel");
+    const degBtn = document.querySelector("#degBtn");
+    const radBtn = document.querySelector("#radBtn");
+
+    let expression = "";
+    let memory = 0;
+    let angleMode = "DEG";
+    let justEvaluated = false;
+
+    const functions = new Set(["sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "abs"]);
+    const constants = { "π": Math.PI, e: Math.E };
+
+    function updateDisplay(preview = true) {
+      expressionEl.textContent = expression || "0";
+      angleLabel.textContent = angleMode;
+      memoryLabel.textContent = `M: ${formatNumber(memory)}`;
+
+      if (!expression) {
+        resultEl.textContent = "0";
+        return;
+      }
+
+      if (preview) {
+        try {
+          const value = evaluate(expression);
+          resultEl.textContent = Number.isFinite(value) ? formatNumber(value) : "정의되지 않음";
+        } catch {
+          resultEl.textContent = "";
+        }
+      }
+    }
+
+    function formatNumber(value) {
+      if (Object.is(value, -0)) return "0";
+      if (!Number.isFinite(value)) return String(value);
+      const abs = Math.abs(value);
+      if (abs !== 0 && (abs >= 1e12 || abs < 1e-9)) {
+        return value.toExponential(8).replace(/\.?0+e/, "e");
+      }
+      return Number(value.toPrecision(12)).toString();
+    }
+
+    function appendToken(token) {
+      if (justEvaluated && /[\d.(πe]|[a-z]/i.test(token)) {
+        expression = "";
+      }
+      justEvaluated = false;
+      expression += token;
+      updateDisplay();
+    }
+
+    function clearAll() {
+      expression = "";
+      justEvaluated = false;
+      updateDisplay(false);
+    }
+
+    function clearEntry() {
+      expression = expression.replace(/([a-z]+\(?)?$|[\d.]+$|.$/i, "");
+      justEvaluated = false;
+      updateDisplay();
+    }
+
+    function backspace() {
+      expression = expression.slice(0, -1);
+      justEvaluated = false;
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (!expression) {
+        expression = "-";
+      } else {
+        expression = `-(${expression})`;
+      }
+      justEvaluated = false;
+      updateDisplay();
+    }
+
+    function calculate() {
+      try {
+        const value = evaluate(expression);
+        expression = formatNumber(value);
+        resultEl.textContent = expression;
+        expressionEl.textContent = expression;
+        justEvaluated = true;
+      } catch (error) {
+        resultEl.textContent = error.message || "계산 오류";
+      }
+    }
+
+    function evaluate(input) {
+      if (!input.trim()) return 0;
+      const tokens = tokenize(input);
+      const parser = new Parser(tokens);
+      const value = parser.parseExpression();
+      if (!parser.isAtEnd()) throw new Error("수식을 확인하세요");
+      return value;
+    }
+
+    function tokenize(input) {
+      const tokens = [];
+      let i = 0;
+
+      while (i < input.length) {
+        const char = input[i];
+
+        if (/\s/.test(char)) {
+          i++;
+          continue;
+        }
+
+        if (/\d|\./.test(char)) {
+          let number = char;
+          i++;
+          while (i < input.length && /[\d.]/.test(input[i])) {
+            number += input[i++];
+          }
+          if (!/^\d*\.?\d+$/.test(number)) throw new Error("숫자를 확인하세요");
+          tokens.push({ type: "number", value: Number(number) });
+          continue;
+        }
+
+        if (/[a-z]/i.test(char)) {
+          let word = char;
+          i++;
+          while (i < input.length && /[a-z]/i.test(input[i])) {
+            word += input[i++];
+          }
+          if (word === "e") {
+            tokens.push({ type: "number", value: Math.E });
+          } else if (functions.has(word)) {
+            tokens.push({ type: "function", value: word });
+          } else {
+            throw new Error("알 수 없는 함수입니다");
+          }
+          continue;
+        }
+
+        if (char in constants) {
+          tokens.push({ type: "number", value: constants[char] });
+          i++;
+          continue;
+        }
+
+        if ("+-*/^()%!".includes(char)) {
+          tokens.push({ type: char, value: char });
+          i++;
+          continue;
+        }
+
+        throw new Error("알 수 없는 문자입니다");
+      }
+
+      return tokens;
+    }
+
+    class Parser {
+      constructor(tokens) {
+        this.tokens = tokens;
+        this.position = 0;
+      }
+
+      isAtEnd() {
+        return this.position >= this.tokens.length;
+      }
+
+      peek() {
+        return this.tokens[this.position];
+      }
+
+      match(...types) {
+        const token = this.peek();
+        if (token && types.includes(token.type)) {
+          this.position++;
+          return token;
+        }
+        return null;
+      }
+
+      parseExpression() {
+        let value = this.parseTerm();
+        while (true) {
+          if (this.match("+")) value += this.parseTerm();
+          else if (this.match("-")) value -= this.parseTerm();
+          else return value;
+        }
+      }
+
+      parseTerm() {
+        let value = this.parsePower();
+        while (true) {
+          if (this.match("*")) value *= this.parsePower();
+          else if (this.match("/")) value /= this.parsePower();
+          else if (this.match("%")) value /= 100;
+          else return value;
+        }
+      }
+
+      parsePower() {
+        let value = this.parseUnary();
+        if (this.match("^")) {
+          value = Math.pow(value, this.parsePower());
+        }
+        return value;
+      }
+
+      parseUnary() {
+        if (this.match("+")) return this.parseUnary();
+        if (this.match("-")) return -this.parseUnary();
+        return this.parsePostfix();
+      }
+
+      parsePostfix() {
+        let value = this.parsePrimary();
+        while (this.match("!")) {
+          value = factorial(value);
+        }
+        return value;
+      }
+
+      parsePrimary() {
+        const number = this.match("number");
+        if (number) return number.value;
+
+        const fn = this.match("function");
+        if (fn) {
+          this.match("(");
+          const value = this.parseExpression();
+          if (!this.match(")")) throw new Error("괄호를 닫아주세요");
+          return applyFunction(fn.value, value);
+        }
+
+        if (this.match("(")) {
+          const value = this.parseExpression();
+          if (!this.match(")")) throw new Error("괄호를 닫아주세요");
+          return value;
+        }
+
+        throw new Error("수식을 확인하세요");
+      }
+    }
+
+    function applyFunction(name, value) {
+      const toRadians = (x) => angleMode === "DEG" ? x * Math.PI / 180 : x;
+      const fromRadians = (x) => angleMode === "DEG" ? x * 180 / Math.PI : x;
+
+      switch (name) {
+        case "sin": return Math.sin(toRadians(value));
+        case "cos": return Math.cos(toRadians(value));
+        case "tan": return Math.tan(toRadians(value));
+        case "asin": return fromRadians(Math.asin(value));
+        case "acos": return fromRadians(Math.acos(value));
+        case "atan": return fromRadians(Math.atan(value));
+        case "log": return Math.log10(value);
+        case "ln": return Math.log(value);
+        case "sqrt": return Math.sqrt(value);
+        case "abs": return Math.abs(value);
+        default: throw new Error("알 수 없는 함수입니다");
+      }
+    }
+
+    function factorial(value) {
+      if (!Number.isInteger(value) || value < 0) throw new Error("팩토리얼은 0 이상의 정수만 가능합니다");
+      if (value > 170) throw new Error("결과가 너무 큽니다");
+      let total = 1;
+      for (let i = 2; i <= value; i++) total *= i;
+      return total;
+    }
+
+    function memoryAction(action) {
+      const current = (() => {
+        try {
+          return evaluate(expression || "0");
+        } catch {
+          return 0;
+        }
+      })();
+
+      if (action === "memory-clear") memory = 0;
+      if (action === "memory-recall") expression += formatNumber(memory);
+      if (action === "memory-add") memory += current;
+      if (action === "memory-subtract") memory -= current;
+      updateDisplay();
+    }
+
+    document.querySelector(".calculator").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const token = button.dataset.token;
+      const action = button.dataset.action;
+
+      if (token) appendToken(token);
+      if (action === "clear") clearAll();
+      if (action === "clear-entry") clearEntry();
+      if (action === "backspace") backspace();
+      if (action === "toggle-sign") toggleSign();
+      if (action === "equals") calculate();
+      if (action === "copy") navigator.clipboard?.writeText(resultEl.textContent);
+      if (action?.startsWith("memory")) memoryAction(action);
+    });
+
+    degBtn.addEventListener("click", () => setAngleMode("DEG"));
+    radBtn.addEventListener("click", () => setAngleMode("RAD"));
+
+    function setAngleMode(mode) {
+      angleMode = mode;
+      degBtn.classList.toggle("active", mode === "DEG");
+      radBtn.classList.toggle("active", mode === "RAD");
+      updateDisplay();
+    }
+
+    document.addEventListener("keydown", (event) => {
+      const keyMap = {
+        Enter: "equals",
+        Escape: "clear",
+        Backspace: "backspace"
+      };
+
+      if (/[\d+\-*/^().%]/.test(event.key)) {
+        appendToken(event.key);
+        event.preventDefault();
+      } else if (event.key === "p") {
+        appendToken("π");
+      } else if (keyMap[event.key]) {
+        const action = keyMap[event.key];
+        if (action === "equals") calculate();
+        if (action === "clear") clearAll();
+        if (action === "backspace") backspace();
+        event.preventDefault();
+      }
+    });
+
+    updateDisplay(false);
+  </script>
+</body>
+</html>

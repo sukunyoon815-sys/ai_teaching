@@ -1,25 +1,40 @@
-# Python Scientific Calculator
+# Scientific Calculator
 
-Tkinter로 만든 공학용 계산기입니다. 사칙연산, 괄호, 삼각함수, 로그, 거듭제곱, 팩토리얼, DEG/RAD 모드, 메모리 기능을 지원합니다.
+This repository contains two versions of a scientific calculator:
 
-## 실행 방법
+- `calculator.py`: Python Tkinter desktop app
+- `index.html`: Browser-based HTML/CSS/JavaScript app
+
+Both versions support common scientific calculator features such as arithmetic, parentheses, trigonometric functions, logarithms, powers, factorials, constants, angle modes, and memory operations.
+
+## Run the Python App
 
 ```powershell
 python .\calculator.py
 ```
 
-## 주요 기능
-
-- 사칙연산: `+`, `-`, `*`, `/`
-- 공학 함수: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `log`, `ln`, `sqrt`, `abs`
-- 상수: `π`, `e`
-- 기타 연산: 괄호, 퍼센트, 거듭제곱, 팩토리얼
-- 모드: DEG/RAD
-- 메모리: MC, MR, M+, M-
-
-## 요구 사항
+Requirements:
 
 - Python 3
 - Tkinter
 
-대부분의 Windows Python 설치에는 Tkinter가 기본 포함되어 있습니다.
+Tkinter is included with most Windows Python installations.
+
+## Run the HTML App
+
+Open `index.html` directly in a web browser.
+
+No build step or server is required.
+
+## Features
+
+- Arithmetic: `+`, `-`, `*`, `/`
+- Parentheses
+- Trigonometric functions: `sin`, `cos`, `tan`
+- Inverse trigonometric functions: `asin`, `acos`, `atan`
+- Logarithms: `log`, `ln`
+- Square root and absolute value
+- Powers and factorials
+- Constants: pi and e
+- DEG/RAD angle mode
+- Memory controls: MC, MR, M+, M-
